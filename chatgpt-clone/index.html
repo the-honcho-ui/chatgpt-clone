@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ChatGPT Clone — Frontend Prototype</title>
+  <style>
+    :root{
+      --sidebar-w: 260px;
+      --sidebar-collapsed-w: 72px;
+      --bg: #0f1724;
+      --panel: #0b1220;
+      --muted: #9aa4b2;
+      --accent: #10b981;
+      --glass: rgba(255,255,255,0.03);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;color:#e6eef6;background:linear-gradient(180deg,#071022 0%, #071422 100%)}
+
+    .app{display:flex;height:100vh;gap:20px;padding:20px}
+
+    /* SIDEBAR */
+    aside.sidebar{width:var(--sidebar-w);background:var(--panel);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:12px;transition:width .25s ease-in-out;overflow:hidden}
+    aside.sidebar.collapsed{width:var(--sidebar-collapsed-w)}
+
+    .sidebar-top{display:flex;flex-direction:column;gap:10px}
+
+    .logo-row{display:flex;align-items:center;gap:10px}
+    .logo-btn{display:inline-flex;align-items:center;gap:10px;padding:8px;border-radius:10px;background:var(--glass);border:1px solid rgba(255,255,255,0.03);cursor:pointer;color:inherit}
+    .logo-btn svg{width:28px;height:28px}
+    .logo-text{font-weight:700;letter-spacing:0.4px}
+
+    .new-chat{display:flex;align-items:center;gap:10px;padding:10px;background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:10px;border:1px solid rgba(255,255,255,0.02);cursor:pointer}
+    .new-chat svg{width:18px;height:18px}
+
+    .chat-search{display:block}
+    .chat-search input{width:100%;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:var(--muted);outline:none}
+
+    .chat-list{overflow:auto;padding-right:6px}
+    .chat-item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;cursor:pointer;color:var(--muted);text-decoration:none}
+    .chat-item:hover{background:rgba(255,255,255,0.02);color:#fff}
+    .chat-item.active{background:linear-gradient(90deg, rgba(16,185,129,0.12), rgba(16,185,129,0.06));color:#dffbf0}
+    .chat-icon{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;background:rgba(255,255,255,0.02)}
+
+    /* MAIN */
+    main.main{flex:1;display:flex;flex-direction:column;gap:12px}
+    header.top-nav{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:12px;background:var(--panel);border:1px solid rgba(255,255,255,0.02)}
+    .brand{display:flex;align-items:center;gap:12px}
+    .brand h1{margin:0;font-size:18px}
+    .account{position:relative}
+    .account button{background:transparent;border:1px solid rgba(255,255,255,0.03);padding:8px;border-radius:8px;cursor:pointer}
+    .dropdown-menu{position:absolute;right:0;top:44px;background:var(--panel);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,0.6);padding:6px;display:none;min-width:160px}
+    .dropdown-menu.show{display:block}
+    .dropdown-menu button{display:block;width:100%;text-align:left;padding:8px;border-radius:6px;border:none;background:transparent;color:var(--muted);cursor:pointer}
+    .dropdown-menu button:hover{background:rgba(255,255,255,0.02);color:#fff}
+
+    .top-actions{display:flex;gap:8px;align-items:center}
+
+    /* CHAT AREA */
+    .chat-area{flex:1;display:flex;flex-direction:column;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);padding:12px;overflow:hidden}
+    .messages{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+    .msg{max-width:72%;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.03);color:var(--muted)}
+    .msg.from-user{align-self:flex-end;background:linear-gradient(90deg, rgba(16,185,129,0.12), rgba(16,185,129,0.06));color:#dffbf0}
+    .meta{font-size:12px;color:var(--muted);margin-bottom:6px}
+
+    .input-area{display:flex;gap:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.02)}
+    .input-area textarea{flex:1;min-height:54px;max-height:140px;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:#fff;resize:vertical}
+    .input-area button{padding:10px 14px;border-radius:8px;border:none;background:var(--accent);color:#042018;cursor:pointer}
+
+    /* collapsed styles */
+    aside.sidebar.collapsed .logo-text,.aside.sidebar.collapsed .new-chat span,.sidebar.collapsed .chat-search input,.sidebar.collapsed .chat-item .chat-title{display:none}
+    aside.sidebar.collapsed .chat-item{text-align:center}
+
+    /* small screens */
+    @media (max-width:800px){
+      .app{padding:10px}
+      aside.sidebar{position:fixed;left:10px;top:10px;bottom:10px;z-index:30}
+      main.main{margin-left:var(--sidebar-collapsed-w)}
+    }
+
+    /* simple scrollbar */
+    .chat-list::-webkit-scrollbar,.messages::-webkit-scrollbar{width:8px}
+    .chat-list::-webkit-scrollbar-thumb,.messages::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.03);border-radius:8px}
+
+    #acctBtn , #btnNewChat {
+        color: #fff;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="app">
+
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-top">
+        <div class="logo-row">
+          <!-- Collapse button doubles as logo -->
+          <button id="btnCollapse" class="logo-btn" aria-label="Toggle sidebar">
+            <!-- simple chat bubble SVG -->
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+              <path d="M21 15a2 2 0 0 1-2 2H8l-5 3V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+            <span class="logo-text">ChatClone</span>
+          </button>
+        </div>
+
+        <button id="btnNewChat" class="new-chat" title="Start new chat">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+            <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>New chat</span>
+        </button>
+
+        <div class="chat-search" aria-hidden="false">
+          <input id="searchChats" type="search" placeholder="Search chats" aria-label="Search chats">
+        </div>
+      </div>
+
+      <nav id="chatList" class="chat-list" aria-label="Chat history">
+        <!-- sample chat items. these will be dynamic in a real app -->
+        <a class="chat-item active" data-id="1">
+          <span class="chat-icon">💬</span>
+          <span class="chat-title">Welcome chat</span>
+        </a>
+        <a class="chat-item" data-id="2">
+          <span class="chat-icon">🧠</span>
+          <span class="chat-title">Ideas for blog</span>
+        </a>
+        <a class="chat-item" data-id="3">
+          <span class="chat-icon">🔧</span>
+          <span class="chat-title">Debugging session</span>
+        </a>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <header class="top-nav">
+        <div class="brand">
+          <h1>ChatGPT</h1>
+          <div class="account">
+            <button id="acctBtn" aria-haspopup="true" aria-expanded="false">Regular ▾</button>
+            <div id="acctMenu" class="dropdown-menu" role="menu" aria-hidden="true">
+              <button data-mode="regular">Use Regular</button>
+              <button data-mode="plus">Upgrade to Plus</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <div style="font-size:13px;color:var(--muted)">You're Online</div>
+        </div>
+      </header>
+
+      <section class="chat-area">
+        <div id="messages" class="messages" aria-live="polite">
+          <!-- sample messages -->
+          <div class="msg">
+            <div class="meta">Assistant • Just now</div>
+            <div>Hello! This is a frontend prototype of a ChatGPT clone. Use the input below to simulate messages.</div>
+          </div>
+        </div>
+
+        <form id="inputForm" class="input-area" onsubmit="return false;">
+          <textarea id="messageInput" placeholder="Send a message..." aria-label="Message input"></textarea>
+          <button id="sendBtn" type="submit">Send</button>
+        </form>
+      </section>
+    </main>
+
+  </div>
+
+  <script>
+(function() {
+  const sidebar = document.getElementById('sidebar');
+  const btnCollapse = document.getElementById('btnCollapse');
+  const btnNewChat = document.getElementById('btnNewChat');
+  const chatList = document.getElementById('chatList');
+  const searchChats = document.getElementById('searchChats');
+  const messages = document.getElementById('messages');
+  const inputForm = document.getElementById('inputForm');
+  const messageInput = document.getElementById('messageInput');
+  const acctBtn = document.getElementById('acctBtn');
+  const acctMenu = document.getElementById('acctMenu');
+
+  let activeChatId = null;
+
+  // Load chats dynamically on page load
+  loadChats();
+
+  // Sidebar collapse toggle
+  if (localStorage.getItem('sidebarCollapsed') === 'true') {
+    sidebar.classList.add('collapsed');
+  }
+  btnCollapse.addEventListener('click', () => {
+    const isCollapsed = sidebar.classList.toggle('collapsed');
+    localStorage.setItem('sidebarCollapsed', isCollapsed);
+  });
+
+  // Account dropdown toggle
+  acctBtn.addEventListener('click', () => {
+    const shown = acctMenu.classList.toggle('show');
+    acctBtn.setAttribute('aria-expanded', shown);
+    acctMenu.setAttribute('aria-hidden', !shown);
+  });
+  acctMenu.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const mode = btn.dataset.mode;
+    acctBtn.textContent = mode === 'plus' ? 'Plus ▾' : 'Regular ▾';
+    acctMenu.classList.remove('show');
+    acctBtn.setAttribute('aria-expanded', false);
+    acctMenu.setAttribute('aria-hidden', true);
+  });
+  document.addEventListener('click', (e) => {
+    if (!acctBtn.contains(e.target) && !acctMenu.contains(e.target)) {
+      acctMenu.classList.remove('show');
+      acctBtn.setAttribute('aria-expanded', false);
+      acctMenu.setAttribute('aria-hidden', true);
+    }
+  });
+
+  // New Chat button (creates new chat in DB)
+  btnNewChat.addEventListener('click', () => {
+    fetch('backend/new_chat.php')
+      .then(res => res.json())
+      .then(data => {
+        activeChatId = data.chat_id;
+        const a = document.createElement('a');
+        a.className = 'chat-item active';
+        a.dataset.id = activeChatId;
+        a.innerHTML = `<span class="chat-icon">✳️</span><span class="chat-title">${escapeHtml(data.title)}</span>`;
+        [...chatList.querySelectorAll('.chat-item')].forEach(i => i.classList.remove('active'));
+        chatList.prepend(a);
+        messages.innerHTML = '';
+      });
+  });
+
+  // Load chats from DB
+  function loadChats() {
+    fetch('backend/get_chats.php')
+      .then(res => res.json())
+      .then(chats => {
+        chatList.innerHTML = '';
+        chats.forEach(chat => {
+          const a = document.createElement('a');
+          a.className = 'chat-item';
+          a.dataset.id = chat.id;
+          a.innerHTML = `<span class="chat-icon">💬</span><span class="chat-title">${escapeHtml(chat.title)}</span>`;
+          chatList.appendChild(a);
+        });
+      });
+  }
+
+  // Click chat to load messages
+  chatList.addEventListener('click', e => {
+    const item = e.target.closest('.chat-item');
+    if (!item) return;
+    [...chatList.querySelectorAll('.chat-item')].forEach(i => i.classList.remove('active'));
+    item.classList.add('active');
+    activeChatId = item.dataset.id;
+    loadMessages(activeChatId);
+  });
+
+  function loadMessages(chatId) {
+    fetch(`backend/get_messages.php?chat_id=${chatId}`)
+      .then(res => res.json())
+      .then(msgs => {
+        messages.innerHTML = '';
+        msgs.forEach(m => {
+          appendMessage(m.content, m.sender === 'user' ? 'user' : 'assistant', m.created_at);
+        });
+        messages.scrollTop = messages.scrollHeight;
+      });
+  }
+
+  // Send message to backend
+  inputForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const text = messageInput.value.trim();
+    if (!text) return;
+    appendMessage(text, 'user');
+    messageInput.value = '';
+    appendMessage('Thinking...', 'assist-temp');
+
+    fetch('backend/chat.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: text, chat_id: activeChatId })
+    })
+    .then(res => res.json())
+   .then(data => {
+  document.querySelector('.assist-temp')?.remove();
+  if (data.chat_id) activeChatId = data.chat_id;
+  if (data.reply) {
+    appendMessage(data.reply, 'assistant');
+
+    // If chat is new and title is still "New Chat", rename it
+    if (chatList.querySelector(`.chat-item[data-id="${activeChatId}"] .chat-title`)?.textContent === "New Chat") {
+      const titlePreview = data.reply.split(/\s+/).slice(0, 6).join(" "); // First ~6 words
+      fetch('backend/update_chat_title.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: activeChatId, title: titlePreview })
+      }).then(() => loadChats());
+    } else {
+      loadChats();
+    }
+  } else {
+    appendMessage('Error: Could not get response', 'assistant');
+  }
+})
+
+    .catch(err => {
+      document.querySelector('.assist-temp')?.remove();
+      appendMessage('Error: ' + err.message, 'assistant');
+    });
+  });
+
+  // Search chats
+  searchChats.addEventListener('input', e => {
+    const q = e.target.value.trim().toLowerCase();
+    [...chatList.querySelectorAll('.chat-item')].forEach(item => {
+      const t = item.querySelector('.chat-title')?.textContent?.toLowerCase() || '';
+      item.style.display = t.includes(q) ? 'flex' : 'none';
+    });
+  });
+
+  // Append message helper
+  function appendMessage(text, kind, time = 'Just now') {
+    const div = document.createElement('div');
+    if (kind === 'user') {
+      div.className = 'msg from-user';
+      div.innerHTML = `<div class="meta">You • ${time}</div><div>${escapeHtml(text)}</div>`;
+    } else if (kind === 'assistant') {
+      div.className = 'msg';
+      div.innerHTML = `<div class="meta">Assistant • ${time}</div><div>${escapeHtml(text)}</div>`;
+    } else {
+      div.className = 'msg assist-temp';
+      div.innerHTML = `<div class="meta">Assistant • ...</div><div>${escapeHtml(text)}</div>`;
+    }
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function escapeHtml(s) {
+    return s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('\n', '<br>');
+  }
+
+})();
+
+  </script>
+</body>
+</html>
